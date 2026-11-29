@@ -1,0 +1,302 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Deal Alerts</title>
+<meta name="robots" content="noindex,nofollow">
+<meta name="referrer" content="no-referrer">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700&family=Public+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#EDF1EF; --surface:#FFFFFF; --ink:#14201D; --muted:#5F6E69; --line:#D5DDD9; --soft:#F5F8F6;
+  --yes:#0E6B52; --yes-bg:#DDF0E8; --maybe:#8A5A00; --maybe-bg:#FBEBC8; --no:#A2392B; --no-bg:#F6E0DC;
+  --display:"Bricolage Grotesque","Public Sans",system-ui,sans-serif; --body:"Public Sans",system-ui,-apple-system,sans-serif;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:400 15px/1.5 var(--body);-webkit-font-smoothing:antialiased}
+button,input,select,textarea{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--yes);outline-offset:2px}
+.wrap{max-width:1180px;margin:0 auto;padding:40px 28px 80px}
+
+header{display:grid;grid-template-columns:1fr auto;gap:24px;align-items:end;margin-bottom:28px}
+h1{font:700 clamp(34px,5vw,54px)/1 var(--display);letter-spacing:-.02em;margin:0 0 12px}
+.lede{margin:0;color:var(--muted);max-width:60ch}
+.lede b{color:var(--ink);font-weight:600}
+.checked{color:var(--muted);font-size:13px;text-align:right;white-space:nowrap}
+.checked span{display:block;color:var(--ink);font-weight:600;font-size:15px}
+
+.bar{display:flex;flex-wrap:wrap;gap:12px;align-items:center;margin-bottom:14px}
+.views{display:flex;background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:3px}
+.views button{border:0;background:none;padding:8px 14px;border-radius:7px;cursor:pointer;color:var(--muted);font-weight:500}
+.views button[aria-pressed=true]{background:var(--ink);color:#fff}
+.views button i{font-style:normal;font-variant-numeric:tabular-nums;opacity:.7;margin-left:6px}
+.bar input[type=search],.bar select{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:9px 12px;min-height:40px}
+.bar input[type=search]{flex:1;min-width:180px}
+
+.sheet{background:var(--surface);border:1px solid var(--line);border-radius:14px;overflow:hidden}
+.row,.head{display:grid;grid-template-columns:minmax(0,3.2fr) 1.1fr 1.1fr 1.1fr .8fr 150px 28px;gap:16px;align-items:center;padding:14px 20px}
+.head{font-size:13px;color:var(--muted);border-bottom:1px solid var(--line);background:var(--soft);padding-top:10px;padding-bottom:10px}
+.head button{border:0;background:none;padding:0;cursor:pointer;color:inherit;font-weight:500;text-align:inherit}
+.head button[data-on]{color:var(--ink);font-weight:600}
+.num{text-align:right;font-variant-numeric:tabular-nums}
+.item{border-bottom:1px solid var(--line)}
+.item:last-child{border-bottom:0}
+.row{width:100%;border:0;background:none;text-align:left;cursor:pointer}
+.row:hover{background:var(--soft)}
+.name{font-weight:600;line-height:1.3}
+.sub{color:var(--muted);font-size:13px;margin-top:2px}
+.dim{color:#9AA7A2}
+.tag{display:inline-block;font-size:12px;font-weight:600;padding:1px 8px;border-radius:99px;margin-left:8px;vertical-align:2px}
+.tag.interested{background:var(--yes-bg);color:var(--yes)}
+.tag.passed{background:#E6EAE8;color:var(--muted)}
+.item.is-passed .name,.item.is-passed .num{color:var(--muted)}
+
+/* the three tests: service company, price under $3M, cash flow $500K+ */
+.tests{display:flex;gap:5px}
+.t{flex:1;height:26px;border-radius:6px;display:grid;place-items:center;font-size:12px;font-weight:600}
+.t.yes{background:var(--yes-bg);color:var(--yes)} .t.no{background:var(--no-bg);color:var(--no)} .t.maybe{background:var(--maybe-bg);color:var(--maybe)}
+.chev{color:var(--muted);transition:transform .15s}
+.item.open .chev{transform:rotate(90deg)}
+
+.detail{display:none;padding:4px 20px 22px;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:32px}
+.item.open .detail{display:grid}
+.detail p{margin:0 0 12px;max-width:68ch}
+.detail h3{font:600 13px var(--body);color:var(--muted);margin:14px 0 6px}
+.detail ul,.detail ol{margin:0 0 8px;padding-left:20px}
+.why{list-style:none;padding:0;margin:0 0 14px}
+.why li{display:flex;gap:10px;align-items:baseline;padding:5px 0}
+.dot{width:9px;height:9px;border-radius:50%;flex:none;transform:translateY(1px)}
+.dot.yes{background:var(--yes)} .dot.no{background:var(--no)} .dot.maybe{background:#D9A21B}
+.actions{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0}
+.btn{border:1px solid var(--line);background:var(--surface);border-radius:9px;padding:8px 14px;cursor:pointer;font-weight:500;text-decoration:none;color:var(--ink);display:inline-block}
+.btn:hover{border-color:var(--ink)}
+.btn.primary{background:var(--ink);color:#fff;border-color:var(--ink)}
+.btn[aria-pressed=true]{background:var(--yes);border-color:var(--yes);color:#fff}
+.btn.pass[aria-pressed=true]{background:var(--muted);border-color:var(--muted)}
+textarea{width:100%;min-height:74px;border:1px solid var(--line);border-radius:9px;padding:9px 11px;resize:vertical;background:var(--soft)}
+.saved{font-size:13px;color:var(--yes);height:18px}
+.empty{padding:56px 24px;text-align:center}
+.empty h2{font:700 24px var(--display);margin:0 0 8px}
+.empty p{color:var(--muted);margin:0 auto 18px;max-width:46ch}
+.legend{display:flex;flex-wrap:wrap;gap:18px;color:var(--muted);font-size:13px;margin-top:14px}
+.legend span{display:flex;align-items:center;gap:7px}
+
+@media (max-width:860px){
+  .wrap{padding:24px 16px 60px}
+  header{grid-template-columns:1fr}.checked{text-align:left}
+  .head{display:none}
+  .row{grid-template-columns:1fr 1fr 1fr;gap:6px 12px;padding:14px 16px}
+  .row>.c-name{grid-column:1/-1}.row>.c-tests{grid-column:1/-1;order:9}.row>.c-rev,.row>.chev{display:none}
+  .row .num{text-align:left}.row .num::before{content:attr(data-l);display:block;font-size:12px;color:var(--muted)}
+  .detail{grid-template-columns:1fr;gap:8px;padding:0 16px 18px}
+}
+@media (prefers-reduced-motion:reduce){.chev{transition:none}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div>
+      <h1>Deal Alerts</h1>
+      <p class="lede">Illinois businesses for sale, pulled from your deals inbox. A listing is a match when it is a <b>service company</b>, priced <b>under $3M</b>, with <b>$500K or more</b> in yearly cash flow.</p>
+    </div>
+    <div class="checked">Inbox last checked<span id="checked">…</span></div>
+  </header>
+
+  <div class="bar">
+    <div class="views" role="group" aria-label="Which listings to show">
+      <button data-view="match">Matches<i id="n-match"></i></button>
+      <button data-view="saved">Interested<i id="n-saved"></i></button>
+      <button data-view="all">Everything<i id="n-all"></i></button>
+    </div>
+    <input type="search" id="q" placeholder="Search by name, type or town" aria-label="Search listings">
+    <select id="src" aria-label="Filter by source"></select>
+  </div>
+
+  <div class="sheet">
+    <div class="head">
+      <button data-sort="name">Business</button>
+      <button data-sort="asking_price" class="num">Asking</button>
+      <button data-sort="cash_flow" class="num">Cash flow</button>
+      <button data-sort="revenue" class="num">Revenue</button>
+      <button data-sort="multiple" class="num">Multiple</button>
+      <span>Service, price, cash flow</span><span></span>
+    </div>
+    <div id="list"></div>
+  </div>
+  <div class="legend">
+    <span><i class="dot yes"></i>Passes the test</span>
+    <span><i class="dot maybe"></i>Not stated in the listing</span>
+    <span><i class="dot no"></i>Fails the test</span>
+  </div>
+</div>
+
+<script>
+const MAXP = 3e6, MINCF = 5e5;
+const KEY = location.hash.slice(1), PUBLISHED = !["localhost", "127.0.0.1"].includes(location.hostname);
+const b64 = t => Uint8Array.from(atob(t.replace(/-/g, "+").replace(/_/g, "/")), c => c.charCodeAt(0));
+async function fetchData(){
+  if (!PUBLISHED) return (await fetch("/api/data")).json();
+  const raw = b64((await (await fetch("data.enc?" + Date.now(), {cache: "no-store"})).text()).trim());
+  const key = await crypto.subtle.importKey("raw", b64(KEY), "AES-GCM", false, ["decrypt"]);
+  const plain = await crypto.subtle.decrypt({name: "AES-GCM", iv: raw.slice(0, 12)}, key, raw.slice(12));
+  const d = JSON.parse(new TextDecoder().decode(plain));
+  try { d.marks = JSON.parse(localStorage.getItem("marks") || "{}"); } catch { d.marks = {}; }
+  return d;
+}
+let S = {rows: [], marks: {}, view: null, q: "", src: "", sort: "date_seen", dir: -1, open: new Set()};
+const $ = s => document.querySelector(s);
+const esc = v => String(v ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const num = v => typeof v === "number" && isFinite(v);
+const money = v => !num(v) ? '<span class="dim">Not stated</span>' : v === 0 ? "$0" : (v < 0 ? "-$" : "$") +
+  (Math.abs(v) >= 1e6 ? (Math.abs(v)/1e6).toFixed(2).replace(/0$/,"") + "M" : Math.round(Math.abs(v)/1e3) + "K");
+const full = v => num(v) ? (v < 0 ? "-$" : "$") + Math.abs(v).toLocaleString() : "not stated";
+const day = d => new Date(d + "T12:00").toLocaleDateString("en-US", {month: "short", day: "numeric"});
+const safeUrl = u => /^https?:\/\//i.test(u || "") ? u : null;
+
+function tests(r){
+  const sv = r.service_business === true ? "yes" : r.service_business === false ? "no" : "maybe";
+  const pr = !num(r.asking_price) ? "maybe" : r.asking_price <= MAXP ? "yes" : "no";
+  const cf = !num(r.cash_flow) ? "maybe" : r.cash_flow >= MINCF ? "yes" : "no";
+  return [
+    [sv, "Service", {yes: "A service company", no: "Not a service company", maybe: "Unclear whether it is a service company"}[sv]],
+    [pr, "Price", {yes: `Asking ${full(r.asking_price)}, under $3M`, no: `Asking ${full(r.asking_price)}, over $3M`, maybe: "Asking price not stated"}[pr]],
+    [cf, "Cash", {yes: `Cash flow ${full(r.cash_flow)}, at or above $500K`, no: `Cash flow ${full(r.cash_flow)}, under $500K`, maybe: "Cash flow not stated"}[cf]]];
+}
+const isMatch = r => tests(r).every(t => t[0] !== "no");
+const mark = r => S.marks[r.key] || {};
+
+function visible(){
+  const q = S.q.trim().toLowerCase();
+  let v = S.rows.filter(r =>
+    (S.view === "all" || (S.view === "match" && isMatch(r)) || (S.view === "saved" && mark(r).status === "interested")) &&
+    (!S.src || r.source === S.src) &&
+    (!q || [r.name, r.industry, r.location, r.summary].join(" ").toLowerCase().includes(q)));
+  const k = S.sort, val = r => k === "multiple" ? r.multiple : r[k];
+  return v.sort((a, b) => {
+    const x = val(a), y = val(b);
+    if (x == null && y == null) return 0;
+    if (x == null) return 1;                      // blanks always last
+    if (y == null) return -1;
+    return (typeof x === "string" ? x.localeCompare(y) : x - y) * S.dir;
+  });
+}
+
+function detail(r){
+  const m = mark(r), d = r.deep || {}, url = safeUrl(r.link);
+  const facts = [["Founded", r.year_established], ["Employees", r.employees], ["Owner's role", r.owner_role],
+    ["Real estate", r.real_estate], ["Financing", r.financing], ["Reason for sale", r.reason_for_sale]].filter(f => f[1]);
+  const broker = [r.broker_name, r.broker_phone, r.broker_email].filter(Boolean).join(", ");
+  return `<div class="detail"><div>
+    ${r.summary ? `<p>${esc(r.summary)}</p>` : ""}
+    ${d.take ? `<h3>Claude's quick take, from the listing only and not verified</h3><p>${esc(d.take)}</p>` : ""}
+    ${d.watch?.length ? `<h3>Watch for</h3><ul>${d.watch.map(x => `<li>${esc(x)}</li>`).join("")}</ul>` : ""}
+    ${d.questions?.length ? `<h3>Ask the broker</h3><ol>${d.questions.map(x => `<li>${esc(x)}</li>`).join("")}</ol>` : ""}
+    ${facts.length ? `<h3>From the listing</h3><ul>${facts.map(f => `<li>${esc(f[0])}: ${esc(f[1])}</li>`).join("")}</ul>` : ""}
+    ${broker ? `<h3>Broker</h3><p>${esc(broker)}</p>` : ""}
+  </div><div>
+    <ul class="why">${tests(r).map(t => `<li><i class="dot ${t[0]}"></i>${esc(t[2])}</li>`).join("")}</ul>
+    <div class="actions">
+      ${url ? `<a class="btn primary" href="${esc(url)}" target="_blank" rel="noopener noreferrer">Open listing</a>` : ""}
+      <button class="btn" data-set="interested" aria-pressed="${m.status === "interested"}">Interested</button>
+      <button class="btn pass" data-set="passed" aria-pressed="${m.status === "passed"}">Pass</button>
+    </div>
+    <label><h3>Your notes</h3><textarea placeholder="${PUBLISHED ? "Notes here stay on this device" : "Notes save as you type"}">${esc(m.note)}</textarea></label>
+    <div class="saved" role="status"></div>
+  </div></div>`;
+}
+
+function render(){
+  const counts = {match: S.rows.filter(isMatch).length, all: S.rows.length,
+                  saved: S.rows.filter(r => mark(r).status === "interested").length};
+  for (const k in counts) $("#n-" + k).textContent = counts[k];
+  document.querySelectorAll(".views button").forEach(b => b.setAttribute("aria-pressed", b.dataset.view === S.view));
+  document.querySelectorAll(".head button").forEach(b => b.toggleAttribute("data-on", b.dataset.sort === S.sort));
+  const v = visible();
+  if (!v.length){
+    const msg = S.q || S.src ? ["Nothing matches that search", "Clear the search box or pick a different source."]
+      : S.view === "match" ? ["No matches yet", `${S.rows.length} listings have come in and none passed all three tests. When one does, it shows here and you get a text.`]
+      : S.view === "saved" ? ["Nothing marked interested", "Open any listing and choose Interested to keep it here."]
+      : ["No listings yet", "Listings appear here as soon as the inbox receives them."];
+    $("#list").innerHTML = `<div class="empty"><h2>${msg[0]}</h2><p>${msg[1]}</p>${S.view !== "all" && !S.q && !S.src && S.rows.length ? '<button class="btn primary" data-go="all">See everything</button>' : ""}</div>`;
+    return;
+  }
+  $("#list").innerHTML = v.map(r => {
+    const m = mark(r), open = S.open.has(r.key);
+    return `<div class="item ${open ? "open" : ""} ${m.status === "passed" ? "is-passed" : ""}" data-key="${esc(r.key)}">
+      <button class="row" aria-expanded="${open}">
+        <div class="c-name"><div class="name">${esc(r.name)}${m.status ? `<span class="tag ${m.status}">${m.status === "passed" ? "Passed" : "Interested"}</span>` : ""}</div>
+          <div class="sub">${esc([r.location, r.industry].filter(Boolean).join(", ") || "Location not stated")}. From ${esc(r.source)}, ${day(r.date_seen)}</div></div>
+        <div class="num" data-l="Asking">${money(r.asking_price)}</div>
+        <div class="num" data-l="Cash flow">${money(r.cash_flow)}</div>
+        <div class="num c-rev" data-l="Revenue">${money(r.revenue)}</div>
+        <div class="num" data-l="Multiple">${r.multiple ? r.multiple.toFixed(1) + "x" : '<span class="dim">n/a</span>'}</div>
+        <div class="tests c-tests">${tests(r).map(t => `<span class="t ${t[0]}" title="${esc(t[2])}">${t[1]}</span>`).join("")}</div>
+        <span class="chev" aria-hidden="true">›</span>
+      </button>${open ? detail(r) : ""}</div>`;
+  }).join("");
+}
+
+async function save(key, patch, el){
+  const m = {...(S.marks[key] || {}), ...patch};
+  S.marks[key] = m;
+  try {
+    if (PUBLISHED) localStorage.setItem("marks", JSON.stringify(S.marks));
+    else {
+      const r = await fetch("/api/mark", {method: "POST", headers: {"Content-Type": "application/json"},
+        body: JSON.stringify({key, status: m.status || null, note: m.note || ""})});
+      if (!r.ok) throw 0;
+    }
+    if (el) el.textContent = PUBLISHED ? "Saved on this device" : "Saved";
+  } catch { if (el) el.textContent = "Could not save."; }
+}
+
+document.addEventListener("click", e => {
+  const view = e.target.closest("[data-view],[data-go]");
+  if (view){ S.view = view.dataset.view || view.dataset.go; return render(); }
+  const sort = e.target.closest("[data-sort]");
+  if (sort){ const k = sort.dataset.sort; S.dir = S.sort === k ? -S.dir : (k === "name" ? 1 : -1); S.sort = k; return render(); }
+  const item = e.target.closest(".item"); if (!item) return;
+  const key = item.dataset.key, set = e.target.closest("[data-set]");
+  if (set){ const cur = (S.marks[key] || {}).status; save(key, {status: cur === set.dataset.set ? null : set.dataset.set}).then(render); return; }
+  if (e.target.closest(".row")){ S.open.has(key) ? S.open.delete(key) : S.open.add(key); render(); }
+});
+let timer;
+document.addEventListener("input", e => {
+  if (e.target.id === "q"){ S.q = e.target.value; return render(); }
+  if (e.target.tagName === "TEXTAREA"){
+    const item = e.target.closest(".item"), el = item.querySelector(".saved");
+    el.textContent = ""; clearTimeout(timer);
+    timer = setTimeout(() => save(item.dataset.key, {note: e.target.value}, el), 500);
+  }
+});
+$("#src").addEventListener("change", e => { S.src = e.target.value; render(); });
+
+async function load(first){
+  try {
+    const d = await fetchData();
+    S.rows = d.listings.map(r => ({...r, multiple: num(r.asking_price) && num(r.cash_flow) && r.cash_flow > 0 ? r.asking_price / r.cash_flow : null}));
+    S.marks = d.marks || {};
+    if (d.last_check){
+      const t = new Date(d.last_check), today = new Date().toDateString() === t.toDateString();
+      $("#checked").textContent = (today ? "Today" : t.toLocaleDateString("en-US", {weekday: "short", month: "short", day: "numeric"})) +
+        " at " + t.toLocaleTimeString("en-US", {hour: "numeric", minute: "2-digit"});
+    }
+    const srcs = [...new Set(S.rows.map(r => r.source))].sort();
+    $("#src").innerHTML = '<option value="">All sources</option>' + srcs.map(s => `<option ${s === S.src ? "selected" : ""}>${esc(s)}</option>`).join("");
+    if (first) S.view = S.rows.some(isMatch) ? "match" : "all";
+    if (first || !document.activeElement || document.activeElement.tagName !== "TEXTAREA") render();
+  } catch {
+    if (first) $("#list").innerHTML = PUBLISHED
+      ? '<div class="empty"><h2>This link is incomplete</h2><p>Open the dashboard from the link in your latest Deal Alerts text. The full link is needed to unlock the listings.</p></div>'
+      : '<div class="empty"><h2>Could not load listings</h2><p>The dashboard is not answering. Restart the Mac or ask Claude to restart it.</p></div>';
+  }
+}
+load(true);
+setInterval(() => load(false), 120000);
+</script>
+</body>
+</html>
