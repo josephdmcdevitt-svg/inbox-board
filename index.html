@@ -49,6 +49,7 @@ h1{font:700 clamp(34px,5vw,54px)/1 var(--display);letter-spacing:-.02em;margin:0
 .name{font-weight:600;line-height:1.3}
 .sub{color:var(--muted);font-size:13px;margin-top:2px}
 .dim{color:#9AA7A2}
+.teaser{font-size:14px;margin-top:6px;color:#33423E;max-width:62ch}
 .tag{display:inline-block;font-size:12px;font-weight:600;padding:1px 8px;border-radius:99px;margin-left:8px;vertical-align:2px}
 .tag.interested{background:var(--yes-bg);color:var(--yes)}
 .tag.passed{background:#E6EAE8;color:var(--muted)}
@@ -66,6 +67,10 @@ h1{font:700 clamp(34px,5vw,54px)/1 var(--display);letter-spacing:-.02em;margin:0
 .detail p{margin:0 0 12px;max-width:68ch}
 .detail h3{font:600 13px var(--body);color:var(--muted);margin:14px 0 6px}
 .detail ul,.detail ol{margin:0 0 8px;padding-left:20px}
+.overview{font-size:16px;line-height:1.6}
+.facts{display:grid;grid-template-columns:auto 1fr;gap:6px 14px;margin:0 0 14px;padding:12px 14px;background:var(--soft);border-radius:10px;font-size:14px}
+.facts dt{color:var(--muted)} .facts dd{margin:0}
+.srcnote{font-size:13px;color:var(--muted)}
 .why{list-style:none;padding:0;margin:0 0 14px}
 .why li{display:flex;gap:10px;align-items:baseline;padding:5px 0}
 .dot{width:9px;height:9px;border-radius:50%;flex:none;transform:translateY(1px)}
@@ -166,6 +171,7 @@ function tests(r){
     [pr, "Price", {yes: `Asking ${full(r.asking_price)}, under $3M`, no: `Asking ${full(r.asking_price)}, over $3M`, maybe: "Asking price not stated"}[pr]],
     [cf, "Cash", {yes: `Cash flow ${full(r.cash_flow)}, at or above $500K`, no: `Cash flow ${full(r.cash_flow)}, under $500K`, maybe: "Cash flow not stated"}[cf]]];
 }
+const teaser = r => { const t = ((r.deep || {}).overview || r.summary || "").split(/(?<=[.!?])\s+/).slice(0, 2).join(" "); return t.length > 230 ? t.slice(0, 227).trimEnd() + "…" : t; };
 const isMatch = r => tests(r).every(t => t[0] !== "no");
 const mark = r => S.marks[r.key] || {};
 
@@ -187,18 +193,25 @@ function visible(){
 
 function detail(r){
   const m = mark(r), d = r.deep || {}, url = safeUrl(r.link);
-  const facts = [["Founded", r.year_established], ["Employees", r.employees], ["Owner's role", r.owner_role],
-    ["Real estate", r.real_estate], ["Financing", r.financing], ["Reason for sale", r.reason_for_sale]].filter(f => f[1]);
+  const facts = [["Cash flow type", r.cash_flow_type], ["Down payment", num(r.down_payment) ? full(r.down_payment) : null],
+    ["Founded", r.year_established], ["Employees", r.employees], ["Owner's role", r.owner_role],
+    ["Customers", r.customers], ["Reason for sale", r.reason_for_sale], ["Real estate", r.real_estate],
+    ["Rent", r.rent], ["Equipment", r.equipment], ["Inventory", r.inventory], ["Seller training", r.training],
+    ["Financing", r.financing]].filter(f => f[1]);
   const broker = [r.broker_name, r.broker_phone, r.broker_email].filter(Boolean).join(", ");
+  const list = (title, items, tag = "ul") => items?.length ? `<h3>${title}</h3><${tag}>${items.map(x => `<li>${esc(x)}</li>`).join("")}</${tag}>` : "";
   return `<div class="detail"><div>
-    ${r.summary ? `<p>${esc(r.summary)}</p>` : ""}
-    ${d.take ? `<h3>Claude's quick take, from the listing only and not verified</h3><p>${esc(d.take)}</p>` : ""}
-    ${d.watch?.length ? `<h3>Watch for</h3><ul>${d.watch.map(x => `<li>${esc(x)}</li>`).join("")}</ul>` : ""}
-    ${d.questions?.length ? `<h3>Ask the broker</h3><ol>${d.questions.map(x => `<li>${esc(x)}</li>`).join("")}</ol>` : ""}
-    ${facts.length ? `<h3>From the listing</h3><ul>${facts.map(f => `<li>${esc(f[0])}: ${esc(f[1])}</li>`).join("")}</ul>` : ""}
-    ${broker ? `<h3>Broker</h3><p>${esc(broker)}</p>` : ""}
+    <p class="overview">${esc(d.overview || r.summary || "No description came with this listing.")}</p>
+    ${list("Key facts", d.highlights)}
+    ${d.more ? `<p>${esc(d.more)}</p>` : ""}
+    ${d.take ? `<h3>Claude's take, from the listing only and not verified</h3><p>${esc(d.take)}</p>` : ""}
+    ${list("Watch for", d.watch)}
+    ${list("Ask the broker", d.questions, "ol")}
   </div><div>
     <ul class="why">${tests(r).map(t => `<li><i class="dot ${t[0]}"></i>${esc(t[2])}</li>`).join("")}</ul>
+    ${facts.length ? `<dl class="facts">${facts.map(f => `<dt>${esc(f[0])}</dt><dd>${esc(f[1])}</dd>`).join("")}</dl>` : ""}
+    ${broker ? `<h3>Broker</h3><p>${esc(broker)}</p>` : ""}
+    <p class="srcnote">${d.page_read ? "Details read from the full listing page." : d.overview ? "Details from the alert email only. This site does not allow its listing page to be read automatically, so open the listing for the rest." : ""}</p>
     <div class="actions">
       ${url ? `<a class="btn primary" href="${esc(url)}" target="_blank" rel="noopener noreferrer">Open listing</a>` : ""}
       <button class="btn" data-set="interested" aria-pressed="${m.status === "interested"}">Interested</button>
@@ -229,7 +242,8 @@ function render(){
     return `<div class="item ${open ? "open" : ""} ${m.status === "passed" ? "is-passed" : ""}" data-key="${esc(r.key)}">
       <button class="row" aria-expanded="${open}">
         <div class="c-name"><div class="name">${esc(r.name)}${m.status ? `<span class="tag ${m.status}">${m.status === "passed" ? "Passed" : "Interested"}</span>` : ""}</div>
-          <div class="sub">${esc([r.location, r.industry].filter(Boolean).join(", ") || "Location not stated")}. From ${esc(r.source)}, ${day(r.date_seen)}</div></div>
+          <div class="sub">${esc([r.location, r.industry].filter(Boolean).join(", ") || "Location not stated")}. From ${esc(r.source)}, ${day(r.date_seen)}</div>
+          ${teaser(r) ? `<div class="teaser">${esc(teaser(r))}</div>` : ""}</div>
         <div class="num" data-l="Asking">${money(r.asking_price)}</div>
         <div class="num" data-l="Cash flow">${money(r.cash_flow)}</div>
         <div class="num c-rev" data-l="Revenue">${money(r.revenue)}</div>
